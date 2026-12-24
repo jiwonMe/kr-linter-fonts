@@ -9,7 +9,12 @@ GREEN = context grammar: (name, correction, [(backtrack, marked_target), ...])
 """
 import rules_kr as _old
 import rules_red
+import rules_red3
+import rules_red3s
 import rules_green
+import rules_green3
+import rules_green3v
+import rules_lexicon
 import rules_guards
 
 # ---------------------------------------------------------------- RED
@@ -18,6 +23,8 @@ import rules_guards
 RED_BY_CATEGORY, _seen = {}, set()
 for _cat, _rules in rules_red.CATEGORIES.items():
     for _r in _rules:
+        if _r[0] == _r[1].replace("‿", ""):
+            continue
         if _r[0] in rules_guards.FLAGS:
             _r = (_r[0], _r[1], rules_guards.FLAGS[_r[0]])
         elif _r[0] in rules_guards.DROP:
@@ -25,7 +32,22 @@ for _cat, _rules in rules_red.CATEGORIES.items():
         if _r[0] not in _seen:
             _seen.add(_r[0])
             RED_BY_CATEGORY.setdefault(_cat, []).append(_r)
+# v3 word lists; any item that contains an unguarded rule would be marked anyway
+_plain = {r[0] for rs in RED_BY_CATEGORY.values() for r in rs if not r[2]}
+def _new(p):
+    return not any(p[i:j] in _plain for i in range(len(p)) for j in range(i + 1, len(p) + 1))
+for _cat, _rules in (("비표준어", rules_lexicon.NONSTANDARD), ("사이시옷", rules_lexicon.SAISIOT),
+                     ("부사(-이/-히)", rules_lexicon.ADVERBS), ("두벌식 오타", rules_lexicon.TYPOS)):
+    for _r in _rules:
+        if _r[0] in rules_guards.FLAGS:
+            _r = (_r[0], _r[1], rules_guards.FLAGS[_r[0]])
+        if _r[0] not in _seen and _r[0] not in rules_guards.DROP and _new(_r[0]):
+            _seen.add(_r[0])
+            RED_BY_CATEGORY.setdefault(_cat, []).append(_r)
 RED = [r for rs in RED_BY_CATEGORY.values() for r in rs]
+
+# single syllables that no Korean text uses: one class rule each, marked without a note
+IMPOSSIBLE = [c for c in rules_lexicon.IMPOSSIBLE if c not in _plain]
 
 # ---------------------------------------------------------------- GREEN
 _P = ["을", "를", "은", "는", "이", "가", "도", "만"]

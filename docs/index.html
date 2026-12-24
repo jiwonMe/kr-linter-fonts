@@ -98,6 +98,7 @@
 
   /* bottom */
   .bottom { margin-top: 44px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 18px; }
+  .bottom > * { min-width: 0; }
   pre { margin: 0; background: #1A1C20; color: #E6E8EC; border-radius: 12px; padding: 16px 18px; overflow-x: auto; font-size: 13px; line-height: 1.6; font-family: ui-monospace, Menlo, monospace; }
   pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
   footer.site { color: var(--sub); font-size: 13.5px; padding: 22px 0 44px; word-break: keep-all; }
@@ -146,7 +147,7 @@
   <!-- ============ ProofKR ============ -->
   <section class="panel notes active" id="panel-proof" role="tabpanel">
     <div class="panel-head"><h2 class="title">ProofKR</h2></div>
-    <p class="lead"><b style="color:var(--red)">빨간 물결</b>은 맞춤법·외래어·띄어쓰기·이중 피동 오류(규칙 2,929개), <b style="color:var(--green)">초록 물결</b>은 문맥을 봐야 알 수 있는 문법·혼동어(67개 그룹)를 표시해요. Notes 버전은 틀린 말 아래에 교정어를 폭 0으로 붙여서 줄 배치가 밀리지 않아요. 문맥 규칙은 앞뒤에 정해진 단서가 있을 때만 동작해요.</p>
+    <p class="lead"><b style="color:var(--red)">빨간 물결</b>은 맞춤법·외래어·띄어쓰기·사이시옷·키보드 오타 등의 오류(규칙 13,375개), <b style="color:var(--green)">초록 물결</b>은 문맥을 봐야 알 수 있는 문법·혼동어(226개 그룹)를 표시해요. Notes 버전은 틀린 말 아래에 교정어를 폭 0으로 붙여서 줄 배치가 밀리지 않아요. 문맥 규칙은 앞뒤에 정해진 단서가 있을 때만 동작해요.</p>
     <div class="toolbar">
       <div class="seg">
         <button class="on" data-mode="notes">Notes (밑줄 + 교정어)</button>
@@ -160,6 +161,10 @@
       <button class="btn preset" data-t="지금 할수있는 것부터 하고, 몇번 더 해 볼 수 밖에 없다.">띄어쓰기 예시</button>
       <button class="btn preset" data-t="그렇게 보여지고 이름이 불려지다가 곧 잊혀졌다.">이중 피동 예시</button>
       <button class="btn preset" data-t="제 친구에요. 합격율과 실패률을 비교했어요.">받침 규칙 예시</button>
+      <button class="btn preset" data-t="서울으로 가는 길에 책를 읽고 영화을 봤다. 연필과 책와 공책을 샀다.">조사 예시</button>
+      <button class="btn preset" data-t="나무가지와 바다가, 전세값과 귀속말.">사이시옷 예시</button>
+      <button class="btn preset" data-t="차별을 지향하고 평등하게 대하자. 경쟁력 재고 방안을 논의했다. 세계 신기록을 갱신했다.">지양/지향 예시</button>
+      <button class="btn preset" data-t="안녕하세여. 재미잇는 영화를 봤어요. 연락 주세오.">오타 예시</button>
       <button class="btn preset" data-t="시간을 맞추고 카드로 결제했다. 학생으로서 가지 않았다.">올바른 문장</button>
       <button class="btn preset" data-t="">지우기</button>
     </div>
@@ -245,7 +250,71 @@
     </div>
     <div class="cols mt">
       <div class="card">
-        <h3><span class="tag t-green">초록 밑줄</span> 새 문맥 규칙 1</h3>
+        <h3><span class="tag t-green">초록 밑줄</span> 받침과 조사(ㄹ 받침 + 으로 → 로)</h3>
+        <ul class="lint">
+          <li>서울으로 가는 기차를 탔다.</li>
+          <li>연필으로 쓰고 물으로 지웠다.</li>
+          <li>도서관에서 책를 읽었다.</li>
+          <li>어제 영화을 봤다.</li>
+          <li>연필과 책와 공책을 샀다.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3><span class="tag t-red">빨간 밑줄</span> 사이시옷</h3>
+        <ul class="lint">
+          <li>나무가지에 새가 앉았다.</li>
+          <li>바다가에서 조개를 주웠다.</li>
+          <li>비자루로 마당을 쓸었다.</li>
+          <li>귀속말로 속삭였다.</li>
+          <li>전세값이 크게 올랐다.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3><span class="tag t-green">초록 밑줄</span> 헷갈리는 한자어</h3>
+        <ul class="lint">
+          <li>성차별을 지향하고 평등하게 대하자.</li>
+          <li>국가 경쟁력 재고 방안을 논의했다.</li>
+          <li>세계 신기록을 갱신했다.</li>
+          <li>전세 계약을 경신했다.</li>
+          <li>역사상 유래가 없는 일이다.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3><span class="tag t-red">빨간 밑줄</span> 키보드 오타</h3>
+        <ul class="lint">
+          <li>안녕하세여, 처음 뵙겠습니다.</li>
+          <li>재미잇는 영화를 봤다.</li>
+          <li>연락 주세오.</li>
+          <li>밥을 먹엇다.</li>
+          <li>잠깐 잘려고 누웠다.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="cols mt">
+      <div class="card">
+        <h3><span class="tag t-red">빨간 밑줄</span> 부사 -이/-히</h3>
+        <ul class="lint">
+          <li>일일히 확인했다.</li>
+          <li>틈틈히 운동한다.</li>
+          <li>솔직이 말하면 힘들다.</li>
+          <li>조용이 앉아 있었다.</li>
+          <li>깨끗이 씻었다. <small>올바름</small></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3><span class="tag t-red">빨간 밑줄</span> 비표준어</h3>
+        <ul class="lint">
+          <li>설레임을 느꼈다.</li>
+          <li>어이없슴.</li>
+          <li>희안하게 생겼다.</li>
+          <li>금새 끝났다.</li>
+          <li>어의없게 웃었다.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="cols mt">
+      <div class="card">
+        <h3><span class="tag t-green">초록 밑줄</span> 그 밖의 문맥 규칙 1</h3>
         <ul class="lint">
           <li>나 어떻게!</li>
           <li>목숨을 받치다.</li>
@@ -255,9 +324,9 @@
         </ul>
       </div>
       <div class="card">
-        <h3><span class="tag t-green">초록 밑줄</span> 새 문맥 규칙 2</h3>
+        <h3><span class="tag t-green">초록 밑줄</span> 그 밖의 문맥 규칙 2</h3>
         <ul class="lint">
-          <li>친구를 소개시켜 주었다.</li>
+          <li>경찰이 도둑을 좇았다.</li>
           <li>잔치를 벌렸다.</li>
           <li>집에 들렸다 갈게.</li>
           <li>안전벨트를 메다.</li>
@@ -279,6 +348,8 @@
           <li>학생으로써 책임을 다했다. <small>오류</small></li>
           <li>노력으로서 이루었다. <small>오류</small></li>
           <li>가지 안았다. <small>오류</small></li>
+          <li>서울으로 간다. <small>오류</small></li>
+          <li>차별을 지향한다. <small>오류</small></li>
         </ul>
         <ul class="lint">
           <li>시간을 맞추다. <small>올바름</small></li>
@@ -290,6 +361,8 @@
           <li>학생으로서 책임을 다했다. <small>올바름</small></li>
           <li>노력으로써 이루었다. <small>올바름</small></li>
           <li>가지 않았다. <small>올바름</small></li>
+          <li>서울로 간다. <small>올바름</small></li>
+          <li>평등을 지향한다. <small>올바름</small></li>
         </ul>
       </div>
     </div>
@@ -299,7 +372,7 @@
       <div class="editor lint" contenteditable="true" spellcheck="false">몇일 전에 정답을 맞췄다고 했는데, 문제를 맞추는 방법을 다시 생각해 보니 어짜피 시간이 걸렸다. 학생으로써 할 일을 하지 안았다.</div>
       <p class="hint">브라우저 자체 맞춤법 검사(빨간 직선)와 헷갈리지 않도록 <code>spellcheck</code>를 꺼 두었어요. 물결 밑줄은 폰트가 그리는 거예요.</p>
     </div>
-    <p class="panel-foot">빨간 규칙 2,929개(맞춤법 1,150 · 외래어 843 · 띄어쓰기 663 · 이중 피동 273) + 초록 문맥 문법 67개 그룹, 12,072개 문맥 조합. 뜻을 이해해서 판단하는 것은 아니어서, 목록에 없는 오류나 단서가 없는 문맥은 놓칠 수 있어요.</p>
+    <p class="panel-foot">빨간 규칙 13,375개(두벌식 오타 5,837 · 띄어쓰기 2,047 · 맞춤법 1,421 · 비표준어 1,053 · 외래어 965 · 부사 -이/-히 794 · 사이시옷 757 · 이중 피동 501) + 초록 문맥 문법 226개 그룹, 25,741개 문맥 조합. 형태소 분석이나 뜻풀이를 하는 것은 아니어서, 처음 보는 오타나 단서가 없는 문맥, 멀리 떨어진 말끼리의 호응은 놓쳐요. v3 규칙을 만들기 전에 고정한 자체 벤치마크(부산대 맞춤법 검사기에서 흔히 지적하는 유형을 모은 것, 검사기를 직접 돌려 비교한 점수는 아님)에서 오류를 찾은 비율은 v2 48.9%(134/274)에서 v3 86.9%(238/274)로 올랐고, 규칙을 맞추지 않은 별도 검증 세트에서는 43.9%(43/98)에서 76.5%(75/98)로 올랐어요. OpenType <code>calt</code>는 정해진 글자열과 그 앞뒤만 비교하므로 형태소 분석이나 문장 구조 분석은 할 수 없어요.</p>
   </section>
 
   <!-- ============ KarrotWriting ============ -->

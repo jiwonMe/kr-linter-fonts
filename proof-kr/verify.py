@@ -142,7 +142,7 @@ def recall(sh, notes, fails):
         cases = C.GREEN_BY_GROUP.get(grp)
         if not cases:
             fails.append(f"no test case: {grp}"); print("NO CASE", grp); continue
-        miss = [t for t, w in cases if not (covered(sh, t, w, "g", notes) or covered(sh, t, w, "r", notes) and w == "비률")]
+        miss = [t for t, w in cases if not (covered(sh, t, w, "g", notes) or covered(sh, t, w, "r", False) and (t, w) in C.RED_OK)]
         fails += miss
         n += len(cases); hit += len(cases) - len(miss)
         if miss: print("MISS", grp, miss)

@@ -428,3 +428,9 @@ CLEAN += ["군은 주민들을 소개시켰다.", "전투 전에 민간인을 �
 CLEAN += ["밤에 먹으면 살이 찌게 된다.", "살을 찌게 하는 음식이다.", "심장 혈관에 스탠트를 넣었다."]
 CLEAN += ["한 해에 세그루짓기를 하는 지역이다.", "불필타구하고 도전한다."]
 CLEAN += ["세번뛰기 선수가 결승에 올랐다.", "숲에서 두사람꽃대를 보았다.", "소나무잎녹병이 번졌다.", "장사군관으로 일했다."]
+
+from verify_corpus3 import GREEN3
+from clean3 import CLEAN3
+RED_OK = {("비률을 구한다.", "비률"), ("숫자를 나렬했다.", "렬"), ("시간이 없는대 어쩌지?", "대")}   # caught by a red whole-word rule first
+GREEN_BY_GROUP.update({k: v for k, v in GREEN3.items() if k not in GREEN_BY_GROUP})
+CLEAN += CLEAN3
