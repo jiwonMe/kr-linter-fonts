@@ -146,7 +146,7 @@
   <!-- ============ ProofKR ============ -->
   <section class="panel notes active" id="panel-proof" role="tabpanel">
     <div class="panel-head"><h2 class="title">ProofKR</h2></div>
-    <p class="lead"><b style="color:var(--red)">빨간 물결</b>은 늘 틀린 맞춤법, <b style="color:var(--green)">초록 물결</b>은 앞 문맥을 봐야 틀리는 문법·혼동어를 표시해요. Notes 버전은 틀린 말 아래에 교정어를 폭 0으로 붙여서 줄 배치가 밀리지 않아요. 문맥 규칙은 전치 단서(바로 앞 어절 또는 같은 어절의 명사)가 있을 때만 동작해요.</p>
+    <p class="lead"><b style="color:var(--red)">빨간 물결</b>은 맞춤법·외래어·띄어쓰기·이중 피동 오류(규칙 2,929개), <b style="color:var(--green)">초록 물결</b>은 문맥을 봐야 알 수 있는 문법·혼동어(67개 그룹)를 표시해요. Notes 버전은 틀린 말 아래에 교정어를 폭 0으로 붙여서 줄 배치가 밀리지 않아요. 문맥 규칙은 앞뒤에 정해진 단서가 있을 때만 동작해요.</p>
     <div class="toolbar">
       <div class="seg">
         <button class="on" data-mode="notes">Notes (밑줄 + 교정어)</button>
@@ -156,6 +156,10 @@
       <span class="spacer"></span>
       <button class="btn preset" data-t="몇일 동안 됬다고 했는데 안되요. 어의없게 역활을 잘못 맡았네요.">맞춤법 예시</button>
       <button class="btn preset" data-t="정답을 맞추고 서류를 결제했다. 학생으로써 가지 안았다.">문맥 문법 예시</button>
+      <button class="btn preset" data-t="컨텐츠 메세지를 보내고 악세사리 매장에서 케잌과 쥬스를 샀다.">외래어 예시</button>
+      <button class="btn preset" data-t="지금 할수있는 것부터 하고, 몇번 더 해 볼 수 밖에 없다.">띄어쓰기 예시</button>
+      <button class="btn preset" data-t="그렇게 보여지고 이름이 불려지다가 곧 잊혀졌다.">이중 피동 예시</button>
+      <button class="btn preset" data-t="제 친구에요. 합격율과 실패률을 비교했어요.">받침 규칙 예시</button>
       <button class="btn preset" data-t="시간을 맞추고 카드로 결제했다. 학생으로서 가지 않았다.">올바른 문장</button>
       <button class="btn preset" data-t="">지우기</button>
     </div>
@@ -191,8 +195,73 @@
           <li>서로 틀리고 의견이 틀린다.</li>
           <li>손가락으로 가르치고 방향을 가르쳤다.</li>
           <li>학생으로써, 개발자로써 일한다.</li>
-          <li>대화로서, 노력으로서 해결했다.</li>
+          <li>대화로서 해결하고 노력으로서 이루었다.</li>
           <li>가지 안았고 먹지 안았다.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="cols mt">
+      <div class="card">
+        <h3><span class="tag t-red">빨간 밑줄</span> 외래어 표기</h3>
+        <ul class="lint">
+          <li>컨텐츠와 메세지를 확인했다.</li>
+          <li>악세사리 매장에서 케잌과 쥬스를 샀다.</li>
+          <li>워크샵에서 리더쉽을 배웠다.</li>
+          <li>에어콘과 리모콘을 고쳤다.</li>
+          <li>스케쥴을 보고 렌트카를 빌렸다.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3><span class="tag t-red">빨간 밑줄</span> 띄어쓰기</h3>
+        <ul class="lint">
+          <li>지금 할수있는 일이다.</li>
+          <li>기다릴 수 밖에 없다.</li>
+          <li>몇번 불러도 대답이 없다.</li>
+          <li>운동하는것이 좋다.</li>
+          <li>오늘은 기분이 안좋다.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3><span class="tag t-red">빨간 밑줄</span> 이중 피동</h3>
+        <ul class="lint">
+          <li>멀리서 보여지는 풍경.</li>
+          <li>이름이 불려지고 있다.</li>
+          <li>곧 잊혀질 이야기다.</li>
+          <li>문이 닫혀져 있다.</li>
+          <li>아직도 믿겨지지 않는다.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3><span class="tag t-green">초록 밑줄</span> 받침에 따라 달라지는 표기</h3>
+        <ul class="lint">
+          <li>제 친구에요.</li>
+          <li>이건 제 책이예요.</li>
+          <li>합격율과 성공율이 올랐다.</li>
+          <li>실패률과 투표률을 비교했다.</li>
+          <li>할인률을 확인했다.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="cols mt">
+      <div class="card">
+        <h3><span class="tag t-green">초록 밑줄</span> 새 문맥 규칙 1</h3>
+        <ul class="lint">
+          <li>나 어떻게!</li>
+          <li>목숨을 받치다.</li>
+          <li>약속은 반듯이 지켜야 한다.</li>
+          <li>담장 넘어로 보인다.</li>
+          <li>옷을 입은 체 잠들었다.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3><span class="tag t-green">초록 밑줄</span> 새 문맥 규칙 2</h3>
+        <ul class="lint">
+          <li>친구를 소개시켜 주었다.</li>
+          <li>잔치를 벌렸다.</li>
+          <li>집에 들렸다 갈게.</li>
+          <li>안전벨트를 메다.</li>
+          <li>비밀번호를 잃어버렸다.</li>
         </ul>
       </div>
     </div>
@@ -230,7 +299,7 @@
       <div class="editor lint" contenteditable="true" spellcheck="false">몇일 전에 정답을 맞췄다고 했는데, 문제를 맞추는 방법을 다시 생각해 보니 어짜피 시간이 걸렸다. 학생으로써 할 일을 하지 안았다.</div>
       <p class="hint">브라우저 자체 맞춤법 검사(빨간 직선)와 헷갈리지 않도록 <code>spellcheck</code>를 꺼 두었어요. 물결 밑줄은 폰트가 그리는 거예요.</p>
     </div>
-    <p class="panel-foot">규칙: 고정 맞춤법 305개(빨간) + 문맥 문법 9개 그룹 1,963개 문맥 조합(초록: 맞추/맞히, 결제/결재, 낳/낫, 붙이/부치, 틀리/다르, 가르치/가리키, 으로써/로서, 로서/로써, -지 안-/-지 않-).</p>
+    <p class="panel-foot">빨간 규칙 2,929개(맞춤법 1,150 · 외래어 843 · 띄어쓰기 663 · 이중 피동 273) + 초록 문맥 문법 67개 그룹, 12,072개 문맥 조합. 뜻을 이해해서 판단하는 것은 아니어서, 목록에 없는 오류나 단서가 없는 문맥은 놓칠 수 있어요.</p>
   </section>
 
   <!-- ============ KarrotWriting ============ -->

@@ -7,6 +7,7 @@ Only characters that occur inside rule patterns get underline variants, so the
 glyph count stays small and GSUB serialisation is quick.
 """
 import json
+from itertools import groupby
 import shutil
 import sys
 import time
@@ -73,26 +74,39 @@ def wave_glyph(width):
             )
     pen.closePath()
     return pen.glyph()
+def tokens(text):
+    """Split a pattern into tokens: single characters or {NAME} glyph classes."""
+    out, i = [], 0
+    while i < len(text):
+        if text[i] == "{":
+            j = text.index("}", i)
+            out.append(text[i:j + 1]); i = j + 1
+        else:
+            out.append(text[i]); i += 1
+    return out
 def parse_flags(fl):
-    left = "L" in fl
-    right = "R" in fl
-    not_before, not_after = [], []
+    """L / R                 eojeol start / end
+    ^XY  $XY              not preceded / followed by syllable X or Y
+    ^(ab|cd)  $(ab|cd)    not preceded / followed by a sequence
+    B(ab|cd)  A(ab|cd)    must be preceded / followed by one of the sequences
+    Sequences may contain spaces and {CLASS} tokens."""
+    res = {"L": False, "R": False, "^": [], "$": [], "B": [], "A": []}
     i = 0
     while i < len(fl):
         c = fl[i]
-        if c == "^":
-            j = i + 1
-            while j < len(fl) and fl[j] not in "LR^$":
-                not_before.append(fl[j]); j += 1
-            i = j
-        elif c == "$":
-            j = i + 1
-            while j < len(fl) and fl[j] not in "LR^$":
-                not_after.append(fl[j]); j += 1
-            i = j
+        if c in "LR":
+            res[c] = True; i += 1
+        elif c in "^$BA":
+            if fl[i + 1:i + 2] == "(":
+                j = fl.index(")", i)
+                res[c] += fl[i + 2:j].split("|"); i = j + 1
+            else:
+                i += 1
+                while i < len(fl) and fl[i] not in "LR^$BA":
+                    res[c].append(fl[i]); i += 1
         else:
-            i += 1
-    return left, right, not_before, not_after
+            raise ValueError(f"bad flags {fl!r}")
+    return res
 def build(notes=False):
     t0 = time.time()
     family = "ProofKRNotes" if notes else "ProofKR"
@@ -103,24 +117,33 @@ def build(notes=False):
     red = list(R.RED)
     green = list(R.GREEN)
     chars = set()
-    for p, n, _ in red:
-        chars |= set(p + n)
-    for _, n, pairs in green:
-        chars |= set(n)
-        for b, t in pairs:
-            chars |= set(b + t)
-    for _, _, fl in red:
-        chars |= set(c for c in fl if c not in "LR^$")
+    def collect(text):
+        chars.update(t for t in tokens(text) if len(t) == 1)
+    for p, n, fl in red:
+        collect(p + n)
+        f = parse_flags(fl)
+        for key in "^$BA":
+            for seq in f[key]:
+                collect(seq)
+    for _, n, pairs, ignores in green:
+        collect(n)
+        for back, tgt, look, _ in pairs:
+            collect(back + tgt + look)
+        for back, tgt, look in ignores:
+            collect(back + tgt + look)
     chars.discard(" ")
     missing = [c for c in sorted(chars) if ord(c) not in cmap]
     if missing:
         raise SystemExit(f"missing chars: {missing}")
     G = {c: cmap[ord(c)] for c in chars}
     G[" "] = "space"
+    def gl(text):
+        """fea glyph sequence for a pattern string"""
+        return " ".join("@" + t[1:-1] if t[0] == "{" else G[t] for t in tokens(text))
     space = "space"
     word = [g for cp, g in sorted(cmap.items()) if is_word_char(chr(cp))]
     red_targets = {G[c] for p, *_ in red for c in p}
-    green_targets = {G[c] for _, _, pairs in green for _, t in pairs for c in t}
+    green_targets = {G[c] for _, _, pairs, _ in green for _, t, _, _ in pairs for c in t}
     targets = {"r": sorted(red_targets), "g": sorted(green_targets)}
     layers = {g: [(g, 0xFFFF)] for g in set(cmap.values())
               if g in glyf.glyphs and glyf[g].numberOfContours}
@@ -153,11 +176,12 @@ def build(notes=False):
     for _, n, _ in red:
         if ("r", n) not in note_keys:
             note_keys.append(("r", n))
-    for _, n, _ in green:
+    for _, n, _, _ in green:
         if ("g", n) not in note_keys:
             note_keys.append(("g", n))
     note_id = {k: i for i, k in enumerate(note_keys)}
     small = {}
+    letters = []  # note letters, registered in one batch
     heads = {}  # (glyph, colour, note) -> head glyph
     def letter(ch, slot, col):
         key = (ch, slot, col)
@@ -168,10 +192,10 @@ def build(notes=False):
             shape = pen.glyph()
             base = f"nl.{source}.{slot}"
             if base not in glyf.glyphs:
-                add_glyphs(font, [(base, shape)])
+                letters.append((base, shape)); glyf.glyphs[base] = shape
                 hmtx[base] = (0, round(glyf[source].xMin * NOTE_SCALE) + slot * NOTE_STEP)
             colored = f"{base}.{col}"
-            add_glyphs(font, [(colored, shape)])
+            letters.append((colored, shape)); glyf.glyphs[colored] = shape
             hmtx[colored] = hmtx[base]
             layers[colored] = [(base, COL[col])]
             small[key] = colored
@@ -187,8 +211,8 @@ def build(notes=False):
         wanted = set()
         for p, n, _ in red:
             wanted.add((G[p[0]], "r", n))
-        for _, n, pairs in green:
-            for _, t in pairs:
+        for _, n, pairs, _ in green:
+            for _, t, _, _ in pairs:
                 wanted.add((G[t[0]], "g", n))
         pend = []
         for gname, col, n in sorted(wanted):
@@ -203,13 +227,15 @@ def build(notes=False):
             hmtx[head] = hmtx[gname]
             layers[head] = [(c, COL[col]) for c in comps] + list(layers[f"{gname}.f{col}"])
             heads[(gname, col, n)] = head
-        add_glyphs(font, pend)
+        add_glyphs(font, letters + pend)
     font["COLR"] = buildCOLR(layers, version=0)
     font["CPAL"] = buildCPAL([[RED, GREEN]])
     # ---- GSUB --------------------------------------------------------------
     L = ["languagesystem DFLT dflt;", "languagesystem hang dflt;",
          "languagesystem latn dflt;", "languagesystem kore dflt;"]
     L.append("@word = [" + " ".join(word) + "];")
+    for cname, members in R.CLASSES.items():
+        L.append(f"@{cname} = [" + " ".join(cmap[ord(c)] for c in members if ord(c) in cmap) + "];")
     for col in "rg":
         L.append(f"lookup Paint{col} {{ sub [" + " ".join(targets[col]) + "] by ["
                  + " ".join(f"{t}.f{col}" for t in targets[col]) + f"]; }} Paint{col};")
@@ -218,53 +244,110 @@ def build(notes=False):
         groups = {}
         for (gname, col, n), head in heads.items():
             groups.setdefault((col, n), []).append((gname, head))
-        for (col, n), pairs in groups.items():
-            k = note_id[(col, n)]
-            pairs.sort()
-            L.append(f"lookup Head{k} {{ sub [" + " ".join(a for a, _ in pairs) + "] by ["
-                     + " ".join(b for _, b in pairs) + f"]; }} Head{k};")
-            head_lookup[(col, n)] = f"Head{k}"
+        # Notes whose first glyphs differ share one lookup; one lookup per note
+        # (2,400+) overflows the 16-bit lookup offsets.
+        bins = []
+        for key, pairs in sorted(groups.items(), key=lambda kv: (-len(kv[1]), note_id[kv[0]])):
+            i = next((i for i, b in enumerate(bins) if not any(a in b for a, _ in pairs)), len(bins))
+            if i == len(bins):
+                bins.append({})
+            bins[i].update(pairs)
+            head_lookup[key] = f"Head{i}"
+        for i, b in enumerate(bins):
+            L.append(f"lookup Head{i} {{ sub [" + " ".join(sorted(b)) + "] by ["
+                     + " ".join(b[a] for a in sorted(b)) + f"]; }} Head{i};")
     def first_lookup(col, n):
         return head_lookup[(col, n)] if notes else f"Paint{col}"
-    rules = []  # list of fea lines; longest patterns first within colour
     guards = 0
-    for p, n, fl in sorted(red, key=lambda r: (-len(r[0]), r[0])):
+    def red_block(p, n, fl):
+        """ignore statements + sub statements of one rule"""
+        nonlocal guards
         gs = [G[c] for c in p]
-        first, rest = gs[0], gs[1:]
-        tail = (" " + " ".join(rest)) if rest else ""
-        left, right, nb, na = parse_flags(fl)
-        if left:
-            rules.append(f"ignore sub @word {first}'{tail};"); guards += 1
-        for ch in nb:
-            rules.append(f"ignore sub {G[ch]} {first}'{tail};"); guards += 1
-        if right:
-            rules.append(f"ignore sub {first}'{tail} @word;"); guards += 1
-        for ch in na:
-            rules.append(f"ignore sub {first}'{tail} {G[ch]};"); guards += 1
-        body = f"{first}' lookup {first_lookup('r', n)}" + "".join(f" {g}' lookup Paintr" for g in rest)
-        rules.append(f"sub {body};")
-    green_lines = []
-    green_pairs = 0
-    for name, n, pairs in green:
-        for back, tgt in sorted(pairs, key=lambda bt: (-len(bt[0]) - len(bt[1]), bt)):
-            bg = [G[c] for c in back]
-            tg = [G[c] for c in tgt]
-            body = (" ".join(bg) + f" {tg[0]}' lookup {first_lookup('g', n)}"
-                    + "".join(f" {g}' lookup Paintg" for g in tg[1:]))
-            green_lines.append(f"sub {body};")
-            green_pairs += 1
+        marked = " ".join(f"{g}'" for g in gs)
+        f = parse_flags(fl)
+        out = []
+        if f["L"]:
+            out.append(f"ignore sub @word {marked};")
+        for seq in f["^"]:
+            out.append(f"ignore sub {gl(seq)} {marked};")
+        if f["R"]:
+            out.append(f"ignore sub {marked} @word;")
+        for seq in f["$"]:
+            out.append(f"ignore sub {marked} {gl(seq)};")
+        guards += len(out)
+        body = f"{gs[0]}' lookup {first_lookup('r', n)}" + "".join(f" {g}' lookup Paintr" for g in gs[1:])
+        for back in f["B"] or [""]:
+            for look in f["A"] or [""]:
+                out.append(f"sub {gl(back)} {body} {gl(look)};".replace("  ", " ").replace(" ;", ";"))
+        return out
+    green_pairs = sum(len(pairs) for _, _, pairs, _ in green)
+    def merge_guarded(rows):
+        """Guarded rules cost one or two subtables each, so fold rules that differ in a
+        single position into one rule with a glyph class there (same match set)."""
+        seqs = {(tuple(frozenset([t]) for t in tokens(b)), tuple(frozenset([t]) for t in tokens(t_)),
+                 tuple(frozenset([t]) for t in tokens(k)), fl) for b, t_, k, fl in rows}
+        changed = True
+        while changed:
+            changed = False
+            for part in (1, 0, 2):
+                for pos in range(max((len(r[part]) for r in seqs), default=0)):
+                    groups = {}
+                    for r in seqs:
+                        if pos < len(r[part]):
+                            key = r[:part] + (r[part][:pos] + (None,) + r[part][pos + 1:],) + r[part + 1:]
+                        else:
+                            key = r
+                        groups.setdefault(key, []).append(r)
+                    if len(groups) < len(seqs):
+                        changed = True
+                        seqs = set()
+                        for key, rs in groups.items():
+                            if len(rs) == 1:
+                                seqs.add(rs[0]); continue
+                            u = frozenset().union(*(r[part][pos] for r in rs))
+                            p0 = key[part][:pos] + (u,) + key[part][pos + 1:]
+                            seqs.add(key[:part] + (p0,) + key[part + 1:])
+        out = [r for r in seqs]
+        return sorted(out, key=lambda r: (-sum(map(len, r[:3])), str([sorted(x) for p in r[:3] for x in p]), r[3]))
+    def cls(tok_set):
+        """one position: a glyph, a named class or an inline class"""
+        gs = [gl(t) if t.startswith("{") else G[t] for t in sorted(tok_set)]
+        return gs[0] if len(gs) == 1 else "[" + " ".join(gs) + "]"
+    def green_block(n, back, tgt, look, fl):
+        if isinstance(back, tuple):
+            back, tg, look = " ".join(map(cls, back)), [cls(x) for x in tgt], " ".join(map(cls, look))
+        else:
+            back, tg, look = gl(back), [G[c] for c in tgt], gl(look)
+        marked = " ".join(f"{g}'" for g in tg)
+        out = []
+        if "R" in fl:
+            out.append(f"ignore sub {back} {marked} {look} @word;")
+        if "L" in fl:
+            out.append(f"ignore sub @word {back} {marked} {look};")
+        out.append(f"sub {back} {tg[0]}' lookup {first_lookup('g', n)}"
+                   + "".join(f" {g}' lookup Paintg" for g in tg[1:]) + f" {look};")
+        return [" ".join(x.split()).replace(" ;", ";") for x in out]
     CHUNK = 50
     lookups = []
-    for prefix, lines in (("R", rules), ("G", green_lines)):
-        chunk, count = [], 0
-        for line in lines:
-            chunk.append(line)
-            if line.startswith("sub "):
-                count += 1
-            if count >= CHUNK:
-                lookups.append((prefix, chunk)); chunk, count = [], 0
-        if chunk:
-            lookups.append((prefix, chunk))
+    def chunked(prefix, blocks, header=()):
+        """split rule blocks into lookups; `header` ignores are repeated in each"""
+        for i in range(0, len(blocks), CHUNK):
+            lookups.append((prefix, list(header) + [x for blk in blocks[i:i + CHUNK] for x in blk]))
+    # longest patterns first, so a specific rule paints before a shorter one can.
+    # Plain rules (no guards) compile to compact glyph-based subtables, so within one
+    # pattern length guarded and unguarded rules live in separate lookups.
+    order = sorted(red, key=lambda r: (-len(r[0]), bool(r[2]), r[0]))
+    for _, grp in groupby(order, key=lambda r: (len(r[0]), bool(r[2]))):
+        chunked("R", [red_block(*r) for r in grp])
+    for name, n, pairs, ignores in green:
+        header = [" ".join(f"ignore sub {gl(b)} {' '.join(G[c] + chr(39) for c in t)} {gl(k)};".split()).replace(" ;", ";")
+                  for b, t, k in ignores]
+        ps = sorted(pairs, key=lambda x: (bool(x[3]) or "{" in x[0] + x[2], -len(x[0]) - len(x[1]) - len(x[2]), x))
+        for _, grp in groupby(ps, key=lambda x: bool(x[3]) or "{" in x[0] + x[2]):
+            grp = list(grp)
+            if grp[0][3] or "{" in grp[0][0] + grp[0][2]:
+                grp = merge_guarded(grp)
+            chunked("G", [green_block(n, *x) for x in grp], header)
     names_ = []
     counters = {}
     for prefix, chunk in lookups:
@@ -306,10 +389,11 @@ def build(notes=False):
     return {
         "family": family,
         "red_rules": len(red),
+        "red_by_category": {c: len(v) for c, v in R.RED_BY_CATEGORY.items()},
         "red_guards": guards,
-        "green_groups": len(green),
+        "green_groups": len(R.GREEN_GROUPS),
         "green_context_rules": green_pairs,
-        "green_by_group": {name: len(p) for name, _, p in green},
+        "green_by_group": R.GREEN_GROUPS,
         "note_texts": len(note_keys),
         "red_underline_targets": len(targets["r"]),
         "green_underline_targets": len(targets["g"]),

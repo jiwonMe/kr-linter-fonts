@@ -5,6 +5,8 @@ import sys
 from pathlib import Path
 import uharfbuzz as hb
 from fontTools.ttLib import TTFont
+import rules_proof as R
+import verify_corpus as C
 
 ROOT = Path(__file__).resolve().parent
 
@@ -81,7 +83,7 @@ GREEN_BAD = [
     ("서류를 결제했다.", "결제"), ("품의를 결제 올렸다.", "결제"), ("기안을 결제 받았다.", "결제"), ("상사에게 결제 받았다.", "결제"),
     ("감기가 낳았다.", "낳"), ("병이 낳았다.", "낳"), ("상처가 낳았다.", "낳"), ("훨씬 낳은 선택이다.", "낳"),
     ("편지를 붙였다.", "붙였"), ("택배를 붙였다.", "붙였"), ("소포를 붙였다.", "붙였"), ("안건을 붙였다.", "붙였"), ("부침개를 붙였다.", "붙였"),
-    ("서로 틀리다.", "틀리"), ("의견이 틀린다.", "틀린"), ("성격이 틀리다.", "틀리"), ("생각이 틀리다.", "틀리"),
+    ("서로 틀리다.", "틀리"), ("의견이 틀린다.", "틀린"), ("성격이 틀리다.", "틀리"), ("서로 생각이 틀리다.", "틀리"),
     ("손가락으로 가르쳤다.", "가르쳤"), ("방향을 가르친다.", "가르친"), ("시계가 가르치는 방향", "가르치"),
     ("학생으로써 책임을 다했다.", "으로써"), ("개발자로써 일한다.", "로써"), ("대표로써 인사했다.", "로써"),
     ("부모로써 할 일", "로써"), ("교사로써 가르친다.", "로써"), ("시민으로써 투표한다.", "으로써"),
@@ -110,6 +112,41 @@ CLEAN = [
     "며칠 동안 비가 와서 며칠째 집에만 있었다.", "역할을 나누어 일을 했다.",
 ]
 
+
+CLEAN = list(dict.fromkeys(CLEAN + C.CLEAN))
+
+EXTRA = [t for d in (C.RED_BY_CATEGORY, C.GREEN_BY_GROUP) for cs in d.values() for t, _ in cs]
+
+def covered(sh, text, target, colour, notes):
+    """target must carry the given colour, nothing outside it another one, and the note must show"""
+    sp, _, _ = sh.spans(text)
+    a = text.index(target); b = a + len(target)
+    inside = [x for x in sp if x[0] < b and x[1] > a]
+    marked = {i for s, e, *_ in sp for i in range(s, e)}
+    while b in marked: b += 1              # a longer rule may run past the target
+    while a - 1 in marked: a -= 1
+    inside = [x for x in sp if x[0] < b and x[1] > a]
+    return (bool(inside) and any(x[2] == colour for x in inside)
+            and all(x[0] < b and x[1] > a for x in sp)
+            and (not notes or any(x[3] for x in inside)))
+
+def recall(sh, notes, fails):
+    print("-- recall by red category")
+    for cat, cases in C.RED_BY_CATEGORY.items():
+        miss = [t for t, w in cases if not covered(sh, t, w, "r", notes)]
+        fails += miss
+        print(f"{cat}: {len(cases) - len(miss)}/{len(cases)}  (rules: {len(R.RED_BY_CATEGORY[cat])})", *miss)
+    print("-- recall by green group")
+    n = hit = 0
+    for grp in R.GREEN_GROUPS:
+        cases = C.GREEN_BY_GROUP.get(grp)
+        if not cases:
+            fails.append(f"no test case: {grp}"); print("NO CASE", grp); continue
+        miss = [t for t, w in cases if not (covered(sh, t, w, "g", notes) or covered(sh, t, w, "r", notes) and w == "비률")]
+        fails += miss
+        n += len(cases); hit += len(cases) - len(miss)
+        if miss: print("MISS", grp, miss)
+    print(f"green: {hit}/{n} in {len(R.GREEN_GROUPS)} groups")
 
 def main():
     ok_all = True
@@ -150,17 +187,18 @@ def main():
             note_ok = (not notes) or (bool(runs) and all(r_[2] for r_ in runs))
             if not (hit and note_ok): fails.append(t)
             print(("OK  " if hit and note_ok else "MISS"), sh.annotate(t))
+        recall(sh, notes, fails)
         print("-- clean sentences (must have 0 marks)")
         fp = 0
         for t in CLEAN:
             sp, _, _ = sh.spans(t)
             bad = bool(sp)
             fp += bad
-            print(("FP  " if bad else "OK  "), sh.annotate(t))
+            if bad: print("FP  ", sh.annotate(t))
         print(f"clean false positives: {fp}/{len(CLEAN)}")
         print("-- calt off: no marks, identical widths; notes zero-width")
         off_bad = wid_bad = zw_bad = 0
-        for t in RED_CASES + [x for x, _ in GREEN_BAD] + CLEAN:
+        for t in RED_CASES + [x for x, _ in GREEN_BAD] + CLEAN + EXTRA:
             if sh.spans(t, calt=False)[0]: off_bad += 1
             if sh.width(t, True) != sh.width(t, False): wid_bad += 1
             if not sh.run(t)[3]: zw_bad += 1

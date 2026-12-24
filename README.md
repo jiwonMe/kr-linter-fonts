@@ -9,7 +9,7 @@
 
 | 폰트 | 용도 | 밑줄 색 | 규칙 | 파일 (woff2) |
 |---|---|---|---|---|
-| **ProofKR** / ProofKR Notes | 한국어 맞춤법 + 문맥 문법 | 맞춤법 <span style="color:#DC2626">빨강 #DC2626</span>, 문맥 문법 <span style="color:#15803D">초록 #15803D</span> | 고정 맞춤법 305개, 문맥 문법 9개 그룹(맞추/맞히, 결제/결재, 낳/낫, 붙이/부치, 틀리/다르, 가르치/가리키, 으로써/로서, 로서/로써, -지 안-/-지 않-) | 799 KB / 814 KB |
+| **ProofKR** / ProofKR Notes | 한국어 맞춤법 + 문맥 문법 | 맞춤법 <span style="color:#DC2626">빨강 #DC2626</span>, 문맥 문법 <span style="color:#15803D">초록 #15803D</span> | 빨강 2,929개(맞춤법 1,150 · 외래어 843 · 띄어쓰기 663 · 이중 피동 273), 초록 67개 그룹 12,072개 문맥 조합(맞추/맞히, 결제/결재, 로서/로써, 에요/예요, 율/률, 열/렬, 되/돼, 든/던, 채/체, 벌리다/벌이다 등) | 910 KB / 1,006 KB |
 | **KarrotWriting** / KarrotWriting Notes | 당근 SEED Design UX Writing 가이드 위반 표현 | <span style="color:#FF6F0F">주황 #FF6F0F</span> | 112개 규칙(존칭어, 한자어·딱딱한 표현, 이중피동, 기술·에러, 숫자, 처리·완료, 축약어, 하십시오체, 문장부호, 구간 ~), 교정 제안 81종 | 785 KB / 795 KB |
 | **TossWriting** / TossWriting Notes | 토스 UX Writing 원칙 위반 표현 | <span style="color:#0064FF">파랑 #0064FF</span> | 122개 규칙(해요체·하십시오체, 쉬운 금융·IT 용어, 잡초 뽑기, 피동·번역투, 과도한 높임, 문장부호) | 783 KB / 795 KB |
 
@@ -63,7 +63,8 @@ cd ../toss-writing && python build.py && python shape_test.py
 ## 저장소 구조
 
 ```
-proof-kr/         build.py, rules_proof.py, rules_kr.py, verify.py
+proof-kr/         build.py, rules_proof.py(통합), rules_red.py, rules_green.py,
+                  rules_guards.py(예외), rules_kr.py, verify.py, verify_corpus.py
 karrot-writing/   build.py, rules_karrot.py, shape_test.py
 toss-writing/     build.py, rules_toss.py, shape_test.py
 docs/             GitHub Pages 루트
@@ -76,7 +77,8 @@ docs/             GitHub Pages 루트
 ## 한계
 
 - 규칙 사전에 들어 있는 표현만 잡습니다. 일반적인 맞춤법 검사기나 문체 교정기를 대체하지 않습니다.
-- ProofKR의 문맥 규칙은 전치 단서(바로 앞 어절 또는 같은 어절의 명사)가 있을 때만 동작합니다.
+- ProofKR의 문맥 규칙은 앞뒤에 정해진 단서가 있을 때만 동작합니다. 단서가 없거나 뜻을 알아야 하는 오류는 놓칩니다.
+- 붙여 써도 되는 표현(`할만하다`, `아는척하다` 등, 한글 맞춤법 제47항)은 표시하지 않습니다.
 - `calt`를 지원하지 않거나 끄는 환경에서는 밑줄이 표시되지 않습니다.
 
 ## 크레딧 & 고지

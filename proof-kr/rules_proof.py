@@ -1,4 +1,4 @@
-"""ProofKR rules (fast calt architecture).
+"""ProofKR rules, assembled for build.py.
 
 RED   = fixed spelling mistakes: (wrong, correction, flags)
         flags: L = must start an eojeol, R = must end an eojeol,
@@ -8,31 +8,24 @@ GREEN = context grammar: (name, correction, [(backtrack, marked_target), ...])
         inside the same eojeol) by one of the backtracks.
 """
 import rules_kr as _old
+import rules_red
+import rules_green
+import rules_guards
 
 # ---------------------------------------------------------------- RED
-_DROP = {
-    "어의가",        # 어의(御醫) = royal physician: "어의가 진맥했다" is correct
-    "까스",          # 돈까스 is an accepted spelling
-    "삼가하", "삼가해",  # keep only the explicit 삼가합니다/삼가하겠 forms
-}
-_FIXNOTE = {"안되서요": "안 돼서요"}
-
-RED = []
-_seen = set()
-for w, fix, fl in _old.SPELLING:
-    if w in _DROP or w in _seen or w == fix:
-        continue
-    _seen.add(w)
-    RED.append((w, fix, fl))
-for extra in [("문안하", "무난하", ""), ("문안한", "무난한", ""), ("문안하게", "무난하게", ""),
-              ("문안합니다", "무난합니다", ""), ("않 되", "안 되", "L"), ("않 돼", "안 돼", "L"), ("않 된", "안 된", "L"), ("않 될", "안 될", "L"),
-              ("않 됩", "안 됩", "L"), ("않 됐", "안 됐", "L"),
-              ("안 돼다", "안 되다", ""), ("안 돼고", "안 되고", ""), ("안 돼면", "안 되면", ""),
-              ("희안한", "희한한", ""), ("몇일", "며칠", "")]:
-    if extra[0] not in _seen:
-        _seen.add(extra[0]); RED.append(extra)
-# "것같" -> require eojeol start (이것같이 / 그것같이 are correct)
-RED = [(w, f, (fl + "L") if w == "것같" and "L" not in fl else fl) for w, f, fl in RED]
+# Later duplicates lose; a rule whose pattern is already contained in an unguarded
+# rule stays, because longer patterns run first and carry a better correction.
+RED_BY_CATEGORY, _seen = {}, set()
+for _cat, _rules in rules_red.CATEGORIES.items():
+    for _r in _rules:
+        if _r[0] in rules_guards.FLAGS:
+            _r = (_r[0], _r[1], rules_guards.FLAGS[_r[0]])
+        elif _r[0] in rules_guards.DROP:
+            continue
+        if _r[0] not in _seen:
+            _seen.add(_r[0])
+            RED_BY_CATEGORY.setdefault(_cat, []).append(_r)
+RED = [r for rs in RED_BY_CATEGORY.values() for r in rs]
 
 # ---------------------------------------------------------------- GREEN
 _P = ["을", "를", "은", "는", "이", "가", "도", "만"]
@@ -71,7 +64,7 @@ def cross(backs, targets):
 
 # 맞추다 / 맞히다
 g("맞추다→맞히다", "맞히다", cross(
-    forms(["정답", "문제", "답", "과녁", "퀴즈", "예상", "번호", "범인", "암호", "시험 문제"], obj=True),
+    forms(["정답", "문제", "답", "과녁", "퀴즈", "예상", "범인", "시험 문제"], obj=True),
     ["맞추", "맞춰", "맞췄", "맞춘", "맞출", "맞춥"]))
 
 # 결제 / 결재
@@ -95,8 +88,8 @@ g("붙이다→부치다", "부치다", cross(
 
 # 틀리다 / 다르다
 g("틀리다→다르다", "다르다", cross(
-    ["서로"] + forms(["의견", "성격", "생각", "입장", "관점", "방식", "취향", "스타일", "성향",
-                     "견해", "처지", "환경", "문화", "풍습", "습관", "가치관"], subj=True),
+    ["서로"] + forms(["의견", "성격", "취향", "스타일", "성향",
+                     "환경", "문화", "풍습", "습관", "가치관"], subj=True),
     ["틀리", "틀린", "틀렸", "틀릴", "틀려", "틀림", "틀립"]))
 
 # 가르치다 / 가리키다
@@ -110,7 +103,7 @@ g("가르치다→가리키다", "가리키다", cross(
 _TAIL = ["", "는", "의", "서", "도", "만"]
 
 
-def suffix_pairs(words, wrong):
+def suffix_pairs(words, wrong, tail=None):
     """wrong = '으로써' (role nouns, should be 로서) or '로서' (means nouns, should be 로써)."""
     out = []
     for w in dict.fromkeys(words):
@@ -120,12 +113,44 @@ def suffix_pairs(words, wrong):
             suf = "로써" if vowel_like else "으로써"
         else:
             suf = "로서" if vowel_like else "으로서"
-        out += [(w, suf + t) for t in _TAIL]
+        out += [(w, suf + t) for t in tail or _TAIL]
     return out
 
 
 g("으로써→로서(자격)", "로서(자격)", suffix_pairs(_old._ROLES, "으로써"))
-g("로서→로써(수단)", "로써(수단)", suffix_pairs(_old._MEANS, "로서"))
 
 # -지 않- : auxiliary 않다 written 안 right after an eojeol ending in -지
 g("-지 안-→-지 않-", "않았다", cross(["지"], _old.JI_AUX_WRONG))
+
+# ---------------------------------------------------------------- v2 groups
+# GREEN entry = (group, note, [(back, target, look, flags)], [ignore (back, target, look)])
+# cues that are part of a longer word or a different sense
+_V1_IGNORES = {
+    "-지 안-→-지 않-": [(b + " ", t, k) for b in ("까지", "단지", "육지", "수지", "둔지", "부지", "편지", "아지", "버지", "거지",
+                                             "돼지", "바지", "처지", "미지", "반지", "가지", "기지", "현지", "토지", "휴지")
+                      for t, k in (("안지", ""), ("안으", ""), ("안을", ""), ("안고", ""), ("안아", ""), ("안았", ""), ("안는", ""), ("안음", ""), ("안길", ""))
+                      if (b, t) != ("가지", "안았")]
+                     + [("지 ", "안으", "로")],
+    "맞추다→맞히다": [("답을 ", "맞춰", " 보"), ("답을 ", "맞추", "어 보"), ("서로 답을 ", "맞추", ""), ("과 답을 ", "맞추", ""), ("와 답을 ", "맞추", ""),
+                 ("와 답을 ", "맞춰", ""), ("과 답을 ", "맞춰", "")],
+    "가르치다→가리키다": [(b, t, "") for b in ("자기 손으로 ", "생활 방향을 ", "제 손으로 ", "내 손으로 ")
+                  for t in ("가르쳐", "가르친", "가르쳤", "가르치", "가르칠")],
+}
+GREEN = [(n, fix, [(b, t, "", "") for b, t in ps], _V1_IGNORES.get(n, [])) for n, fix, ps in GREEN]
+# "생각이 틀리다" alone can mean "the idea is wrong"; with 서로 it is a comparison
+for _i, (_n, _fix, _ps, _ig) in enumerate(GREEN):
+    if _n == "틀리다→다르다":
+        _more = [(f"서로 {_a}{_j} ", _t, "", "") for _a, _j in (("생각", "이"), ("생각", "은"), ("입장", "이"), ("입장", "은"),
+                 ("방식", "이"), ("방식", "은"), ("관점", "이"), ("관점", "은"), ("견해", "가"), ("견해", "는"), ("처지", "가"), ("처지", "는"))
+                 for _t in ("틀리", "틀린", "틀렸", "틀릴", "틀려", "틀림", "틀립")]
+        GREEN[_i] = (_n, _fix, _ps + _more, _ig)
+CLASSES = rules_green.CLASSES
+for _name, _rows in rules_green.RULES.items():
+    _notes = {}
+    for _note, _b, _t, _k, _fl in _rows:
+        _notes.setdefault(_note, []).append((_b, _t, _k, _fl))
+    for _note, _ps in _notes.items():
+        GREEN.append((_name, _note, list(dict.fromkeys(_ps)), rules_green.IGNORES.get(_name, [])))
+GREEN_GROUPS = {}
+for _n, _, _ps, _ in GREEN:
+    GREEN_GROUPS[_n] = GREEN_GROUPS.get(_n, 0) + len(_ps)
