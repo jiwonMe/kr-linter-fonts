@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Korean Linter Fonts — ProofKR · KarrotWriting · TossWriting</title>
+<meta name="description" content="JavaScript 없이 폰트만으로 동작하는 한국어 맞춤법·문맥 문법·UX 라이팅 린터 폰트 모음">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>〰</text></svg>">
+<style>
+  @font-face { font-family: "ProofKR"; src: url("./fonts/ProofKR.woff2") format("woff2"), url("./fonts/ProofKR.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "ProofKRNotes"; src: url("./fonts/ProofKRNotes.woff2") format("woff2"), url("./fonts/ProofKRNotes.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "KarrotWriting"; src: url("./fonts/KarrotWriting.woff2") format("woff2"), url("./fonts/KarrotWriting.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "KarrotWritingNotes"; src: url("./fonts/KarrotWritingNotes.woff2") format("woff2"), url("./fonts/KarrotWritingNotes.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "TossWriting"; src: url("./fonts/TossWriting.woff2") format("woff2"), url("./fonts/TossWriting.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "TossWritingNotes"; src: url("./fonts/TossWritingNotes.woff2") format("woff2"), url("./fonts/TossWritingNotes.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+
+  :root { --red: #DC2626; --green: #15803D; --orange: #FF6F0F; --blue: #0064FF; --ink: #1A1C20; --sub: #4D5159; --muted: #868B94; --line: #EAEBEE; --bg: #F7F8FA; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: "ProofKR", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; line-height: 1.6; font-feature-settings: "calt" 0; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+  a { color: inherit; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .86em; background: #EEF0F3; padding: 1px 5px; border-radius: 4px; }
+
+  /* header */
+  .top { background: #fff; border-bottom: 1px solid var(--line); }
+  .top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 14px; padding-bottom: 14px; flex-wrap: wrap; }
+  .logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; text-decoration: none; }
+  .logo .dots { display: inline-flex; gap: 3px; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+  .links { display: flex; gap: 8px; flex-wrap: wrap; }
+  .links a { text-decoration: none; font-size: 14px; color: var(--sub); border: 1px solid var(--line); border-radius: 999px; padding: 5px 13px; background: #fff; }
+  .links a:hover { border-color: #C9CCD2; }
+  .hero { padding: 40px 0 22px; }
+  .hero h1 { font-size: clamp(30px, 5vw, 44px); margin: 0 0 10px; letter-spacing: -0.025em; font-weight: 400; }
+  .hero p { margin: 0; color: var(--sub); font-size: 17px; max-width: 860px; word-break: keep-all; }
+
+  /* tabs */
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 8px 0 26px; }
+  .tab { font: inherit; text-align: left; cursor: pointer; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px 18px; display: flex; flex-direction: column; gap: 4px; color: var(--sub); transition: border-color .15s, box-shadow .15s, transform .15s; position: relative; overflow: hidden; }
+  .tab:hover { border-color: #C9CCD2; transform: translateY(-1px); }
+  .tab .name { font-size: 20px; color: var(--ink); display: flex; align-items: center; gap: 6px; }
+  .tab .desc { font-size: 13px; word-break: keep-all; }
+  .tab::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--accent); opacity: .25; }
+  .tab[aria-selected="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); color: var(--ink); }
+  .tab[aria-selected="true"]::before { opacity: 1; }
+  .tab[data-tab="proof"] { --accent: var(--red); }
+  .tab[data-tab="karrot"] { --accent: var(--orange); }
+  .tab[data-tab="toss"] { --accent: var(--blue); }
+
+  /* panels */
+  .panel { display: none; --accent: var(--red); --accent-soft: #FEE2E2; }
+  .panel.active { display: block; }
+  #panel-karrot { --accent: var(--orange); --accent-soft: #FFF2E8; }
+  #panel-toss { --accent: var(--blue); --accent-soft: #E8F1FF; }
+  .panel-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .panel h2.title { font-size: 30px; margin: 0; font-weight: 400; letter-spacing: -0.02em; }
+  .panel .lead { color: var(--sub); font-size: 16px; margin: 6px 0 16px; word-break: keep-all; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 18px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; background: #fff; padding: 3px; }
+  .seg button, .btn { font: inherit; font-size: 14px; border: 0; background: transparent; padding: 6px 14px; border-radius: 999px; cursor: pointer; color: var(--sub); text-decoration: none; white-space: nowrap; }
+  .seg button.on { background: var(--accent); color: #fff; }
+  .btn { border: 1px solid var(--line); background: #fff; display: inline-flex; align-items: center; }
+  .btn.dl { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; }
+  .btn.dl:hover { border-color: var(--accent); color: var(--accent); }
+  .toggle { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; margin-left: 4px; }
+  .toggle input { accent-color: var(--accent); width: 17px; height: 17px; }
+  .spacer { flex: 1; }
+
+  .lint { font-feature-settings: "calt" 1; }
+  #panel-proof .lint { font-family: "ProofKR", sans-serif; }
+  #panel-proof.notes .lint { font-family: "ProofKRNotes", sans-serif; }
+  #panel-karrot .lint { font-family: "KarrotWriting", sans-serif; }
+  #panel-karrot.notes .lint { font-family: "KarrotWritingNotes", sans-serif; }
+  #panel-toss .lint { font-family: "TossWriting", sans-serif; }
+  #panel-toss.notes .lint { font-family: "TossWritingNotes", sans-serif; }
+  .panel.calt-off .lint { font-feature-settings: "calt" 0; }
+
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 22px 20px; }
+  .card + .card, .mt { margin-top: 18px; }
+  .cols .card { margin-top: 0; }
+  .card h3 { font-size: 15px; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; font-weight: 600; flex-wrap: wrap; }
+  .tag { font-size: 12px; padding: 2px 8px; border-radius: 6px; font-weight: 600; }
+  .t-red { background: #FEE2E2; color: var(--red); }
+  .t-green { background: #DCFCE7; color: var(--green); }
+  .t-accent { background: var(--accent-soft); color: var(--accent); }
+  .t-good { background: #E8F7EE; color: #178A45; }
+  .t-neutral { background: #F1F2F4; color: var(--sub); }
+  .card ul { list-style: none; margin: 0; padding: 0; }
+  .card li { font-size: 20px; line-height: 2.5; word-break: keep-all; border-bottom: 1px dashed #F1F2F4; padding: 2px 0; }
+  .card li:last-child { border-bottom: 0; }
+  .card li small { color: var(--muted); font-size: 13px; margin-left: 8px; font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; }
+  .editor { min-height: 140px; font-size: 22px; line-height: 2.6; padding: 12px 16px; border: 1px dashed #D1D3D8; border-radius: 12px; outline: none; white-space: pre-wrap; word-break: keep-all; }
+  .editor:focus { border-style: solid; border-color: var(--accent); }
+  .hint { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .panel-foot { color: var(--muted); font-size: 13px; margin: 14px 2px 0; word-break: keep-all; }
+
+  /* bottom */
+  .bottom { margin-top: 44px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 18px; }
+  pre { margin: 0; background: #1A1C20; color: #E6E8EC; border-radius: 12px; padding: 16px 18px; overflow-x: auto; font-size: 13px; line-height: 1.6; font-family: ui-monospace, Menlo, monospace; }
+  pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+  footer.site { color: var(--sub); font-size: 13.5px; padding: 22px 0 44px; word-break: keep-all; }
+  footer.site p { margin: 6px 0; }
+  footer.site a { color: var(--ink); }
+
+  @media (max-width: 820px) {
+    .tabs, .cols, .bottom { grid-template-columns: 1fr; }
+    .card li { font-size: 18px; }
+    .editor { font-size: 19px; }
+  }
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="wrap">
+    <a class="logo" href="#proof"><span class="dots"><i class="dot" style="background:var(--red)"></i><i class="dot" style="background:var(--green)"></i><i class="dot" style="background:var(--orange)"></i><i class="dot" style="background:var(--blue)"></i></span> Korean Linter Fonts</a>
+    <nav class="links">
+      <a href="https://github.com/jiwonMe/kr-linter-fonts" target="_blank" rel="noopener">GitHub 레포 ↗</a>
+      <a href="https://jiwonme.github.io/slopsans-kr/" target="_blank" rel="noopener">SlopSans KR 데모 ↗</a>
+    </nav>
+  </div>
+</div>
+
+<div class="wrap">
+  <section class="hero">
+    <h1>Korean Linter Fonts</h1>
+    <p>JavaScript 없이 폰트만으로 동작하는 한국어 린터 폰트 모음이에요. OpenType <code>calt</code>(문맥 대체)와 <code>COLR/CPAL</code>(컬러 레이어)만으로 맞춤법·문맥 문법 오류와 UX 라이팅 가이드 위반 표현에 물결 밑줄을 긋고, Notes 버전은 그 아래에 교정 제안까지 띄워 줘요. Figma, Notion, 웹 에디터 등 폰트를 바꿀 수 있는 곳이라면 어디서나 동작해요.</p>
+  </section>
+
+  <div class="tabs" role="tablist" aria-label="폰트 선택">
+    <button class="tab" role="tab" data-tab="proof" aria-selected="true" aria-controls="panel-proof">
+      <span class="name">ProofKR <i class="dot" style="background:var(--red)"></i><i class="dot" style="background:var(--green)"></i></span>
+      <span class="desc">맞춤법 빨강 #DC2626 + 문맥 문법 초록 #15803D</span>
+    </button>
+    <button class="tab" role="tab" data-tab="karrot" aria-selected="false" aria-controls="panel-karrot">
+      <span class="name">KarrotWriting <i class="dot" style="background:var(--orange)"></i></span>
+      <span class="desc">당근 SEED UX Writing · 주황 #FF6F0F</span>
+    </button>
+    <button class="tab" role="tab" data-tab="toss" aria-selected="false" aria-controls="panel-toss">
+      <span class="name">TossWriting <i class="dot" style="background:var(--blue)"></i></span>
+      <span class="desc">토스 UX Writing 원칙 · 파랑 #0064FF</span>
+    </button>
+  </div>
+
+  <!-- ============ ProofKR ============ -->
+  <section class="panel notes active" id="panel-proof" role="tabpanel">
+    <div class="panel-head"><h2 class="title">ProofKR</h2></div>
+    <p class="lead"><b style="color:var(--red)">빨간 물결</b>은 늘 틀린 맞춤법, <b style="color:var(--green)">초록 물결</b>은 앞 문맥을 봐야 틀리는 문법·혼동어를 표시해요. Notes 버전은 틀린 말 아래에 교정어를 폭 0으로 붙여서 줄 배치가 밀리지 않아요. 문맥 규칙은 전치 단서(바로 앞 어절 또는 같은 어절의 명사)가 있을 때만 동작해요.</p>
+    <div class="toolbar">
+      <div class="seg">
+        <button class="on" data-mode="notes">Notes (밑줄 + 교정어)</button>
+        <button data-mode="plain">밑줄만</button>
+      </div>
+      <label class="toggle"><input type="checkbox" class="calt" checked> <code>calt</code> 켜기</label>
+      <span class="spacer"></span>
+      <button class="btn preset" data-t="몇일 동안 됬다고 했는데 안되요. 어의없게 역활을 잘못 맡았네요.">맞춤법 예시</button>
+      <button class="btn preset" data-t="정답을 맞추고 서류를 결제했다. 학생으로써 가지 안았다.">문맥 문법 예시</button>
+      <button class="btn preset" data-t="시간을 맞추고 카드로 결제했다. 학생으로서 가지 않았다.">올바른 문장</button>
+      <button class="btn preset" data-t="">지우기</button>
+    </div>
+    <div class="toolbar">
+      <a class="btn dl" href="./fonts/ProofKRNotes.woff2" download>↓ ProofKRNotes.woff2</a>
+      <a class="btn dl" href="./fonts/ProofKRNotes.ttf" download>↓ ProofKRNotes.ttf</a>
+      <a class="btn dl" href="./fonts/ProofKR.woff2" download>↓ ProofKR.woff2</a>
+      <a class="btn dl" href="./fonts/ProofKR.ttf" download>↓ ProofKR.ttf</a>
+    </div>
+
+    <div class="cols">
+      <div class="card">
+        <h3><span class="tag t-red">빨간 밑줄</span> 맞춤법 오류</h3>
+        <ul class="lint">
+          <li>나는 안되요 그렇게 하면.</li>
+          <li>몇일 동안 금새 끝났고 어의없게 역활을 맡았다.</li>
+          <li>희안하게 일일히 따지더니 오랫만에 건들이더라.</li>
+          <li>웬지 왠만하면 곰곰히 보고 깨끗히 정리하자.</li>
+          <li>어쨋든 어짜피 늦었고 설겆이를 했다.</li>
+          <li>김치찌게와 육계장을 먹었다.</li>
+          <li>됬다고 했지만 되서 그런지 뵈요.</li>
+          <li>일이 문안하게 끝났고 바래요.</li>
+          <li>있슴, 없슴, 며칠째 눈쌀을 찌푸렸다.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3><span class="tag t-green">초록 밑줄</span> 문맥에 따라 틀리는 표현</h3>
+        <ul class="lint">
+          <li>정답을 맞추고 과녁을 맞췄다.</li>
+          <li>서류를 결제하고 상사에게 결제 받았다.</li>
+          <li>감기가 낳았고 상처가 낳았다.</li>
+          <li>편지를 붙이고 부침개를 붙였다.</li>
+          <li>서로 틀리고 의견이 틀린다.</li>
+          <li>손가락으로 가르치고 방향을 가르쳤다.</li>
+          <li>학생으로써, 개발자로써 일한다.</li>
+          <li>대화로서, 노력으로서 해결했다.</li>
+          <li>가지 안았고 먹지 안았다.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card mt">
+      <h3><span class="tag t-neutral">최소대립쌍</span> 같은 단어라도 올바른 문맥이면 표시하지 않아요</h3>
+      <div class="cols" style="gap:24px">
+        <ul class="lint">
+          <li>정답을 맞추다. <small>오류</small></li>
+          <li>서류를 결제했다. <small>오류</small></li>
+          <li>감기가 낳았다. <small>오류</small></li>
+          <li>편지를 붙였다. <small>오류</small></li>
+          <li>서로 틀리다. <small>오류</small></li>
+          <li>손가락으로 가르쳤다. <small>오류</small></li>
+          <li>학생으로써 책임을 다했다. <small>오류</small></li>
+          <li>노력으로서 이루었다. <small>오류</small></li>
+          <li>가지 안았다. <small>오류</small></li>
+        </ul>
+        <ul class="lint">
+          <li>시간을 맞추다. <small>올바름</small></li>
+          <li>카드로 결제했다. <small>올바름</small></li>
+          <li>아이를 낳았다. <small>올바름</small></li>
+          <li>스티커를 붙였다. <small>올바름</small></li>
+          <li>답이 틀리다. <small>올바름</small></li>
+          <li>학생을 가르쳤다. <small>올바름</small></li>
+          <li>학생으로서 책임을 다했다. <small>올바름</small></li>
+          <li>노력으로써 이루었다. <small>올바름</small></li>
+          <li>가지 않았다. <small>올바름</small></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card mt">
+      <h3>직접 써 보기</h3>
+      <div class="editor lint" contenteditable="true" spellcheck="false">몇일 전에 정답을 맞췄다고 했는데, 문제를 맞추는 방법을 다시 생각해 보니 어짜피 시간이 걸렸다. 학생으로써 할 일을 하지 안았다.</div>
+      <p class="hint">브라우저 자체 맞춤법 검사(빨간 직선)와 헷갈리지 않도록 <code>spellcheck</code>를 꺼 두었어요. 물결 밑줄은 폰트가 그리는 거예요.</p>
+    </div>
+    <p class="panel-foot">규칙: 고정 맞춤법 305개(빨간) + 문맥 문법 9개 그룹 1,963개 문맥 조합(초록: 맞추/맞히, 결제/결재, 낳/낫, 붙이/부치, 틀리/다르, 가르치/가리키, 으로써/로서, 로서/로써, -지 안-/-지 않-).</p>
+  </section>
+
+  <!-- ============ KarrotWriting ============ -->
+  <section class="panel notes" id="panel-karrot" role="tabpanel">
+    <div class="panel-head"><h2 class="title">KarrotWriting</h2></div>
+    <p class="lead">당근 SEED Design Writing 가이드에서 권하지 않는 표현(존칭어, 딱딱한 한자어, 축약어, 이중피동, 한글 숫자, 반복 느낌표, 구간 물결표)에 당근 주황색 물결 밑줄과 교정 제안을 폰트만으로 표시해요.</p>
+    <div class="toolbar">
+      <div class="seg">
+        <button class="on" data-mode="notes">Notes (밑줄 + 제안)</button>
+        <button data-mode="plain">밑줄만</button>
+      </div>
+      <label class="toggle"><input type="checkbox" class="calt" checked> <code>calt</code> 켜기</label>
+      <span class="spacer"></span>
+      <button class="btn preset" data-t="서버 에러가 발생했습니다. 잠시 후 다시 시도해주세요!!">에러 문구</button>
+      <button class="btn preset" data-t="끌올은 하루에 5회까지 가능합니다. 네고는 채팅으로 해주세요.">축약어</button>
+      <button class="btn preset" data-t="입력하신 비밀번호가 일치하지 않습니다. 확인 부탁드립니다.">존칭·딱딱한 말</button>
+      <button class="btn preset" data-t="">지우기</button>
+    </div>
+    <div class="toolbar">
+      <a class="btn dl" href="./fonts/KarrotWritingNotes.woff2" download>↓ KarrotWritingNotes.woff2</a>
+      <a class="btn dl" href="./fonts/KarrotWritingNotes.ttf" download>↓ KarrotWritingNotes.ttf</a>
+      <a class="btn dl" href="./fonts/KarrotWriting.woff2" download>↓ KarrotWriting.woff2</a>
+      <a class="btn dl" href="./fonts/KarrotWriting.ttf" download>↓ KarrotWriting.ttf</a>
+    </div>
+
+    <div class="cols">
+      <div class="card">
+        <h3><span class="tag t-accent">❌ Don't</span> SEED Writing에서 권하지 않는 표현</h3>
+        <ul class="lint">
+          <li>상대방과 대화가 불가능합니다.</li>
+          <li>동네인증 가능한 위치가 아니에요.</li>
+          <li>서버 에러 / unknown error</li>
+          <li>최대 2개의 글을 등록하실 수 있어요.</li>
+          <li>혹시 자전거를 찾고 계신가요?</li>
+          <li>보리엄마님이 당근 한 개를 보냈어요.</li>
+          <li>끌올은 사용자마다 하루에 최대 5회까지 가능합니다.</li>
+          <li>보리엄마님에게만 보여지는 메시지입니다.</li>
+          <li>거래 후기 작성을 완료했어요.</li>
+          <li>보리엄마님이 등록하신 게시물은 이틀 후에 숨김 처리돼요.</li>
+          <li>이벤트 기간은 1~5일이에요!!</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3><span class="tag t-good">✅ Do</span> SEED Writing이 권하는 표현</h3>
+        <ul class="lint">
+          <li>상대방과 대화할 수 없어요.</li>
+          <li>동네인증을 할 수 없는 위치예요.</li>
+          <li>일시적으로 서비스를 사용할 수 없어요.</li>
+          <li>최대 2개의 글을 등록할 수 있어요.</li>
+          <li>혹시 자전거를 찾고 있나요?</li>
+          <li>보리엄마님이 당근 1개를 보냈어요.</li>
+          <li>끌어올리기는 매일 5회까지 할 수 있어요.</li>
+          <li>보리엄마님에게만 보이는 메시지입니다.</li>
+          <li>거래 후기를 보냈어요.</li>
+          <li>보리엄마님의 게시글 모두 2일 뒤에 숨겨질 거예요.</li>
+          <li>이벤트 기간은 1-5일이에요!</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card mt">
+      <h3>직접 써 보기</h3>
+      <div class="editor lint" contenteditable="true" spellcheck="false">입력하신 비밀번호가 일치하지 않습니다. 끌올은 하루에 다섯 번까지 가능합니다!! 서버 에러가 발생했습니다.</div>
+    </div>
+    <p class="panel-foot">규칙 112개(존칭어, 한자어·딱딱한 표현, 이중피동, 기술·에러, 숫자, 처리·완료, 축약어, 하십시오체, 문장부호, 구간 ~) · 인라인 교정 제안 81종 · 당근(Karrot)과 공식 제휴 관계가 없는 실험용 프로토타입이에요.</p>
+  </section>
+
+  <!-- ============ TossWriting ============ -->
+  <section class="panel notes" id="panel-toss" role="tabpanel">
+    <div class="panel-head"><h2 class="title">TossWriting</h2></div>
+    <p class="lead">토스의 라이팅 원칙(잡초 뽑기, 해요체, 쉬운 금융 용어, 능동형)에 어긋나는 표현에 토스 파란색 물결 밑줄과 교정 제안을 폰트만으로 표시해요.</p>
+    <div class="toolbar">
+      <div class="seg">
+        <button class="on" data-mode="notes">Notes (밑줄 + 제안)</button>
+        <button data-mode="plain">밑줄만</button>
+      </div>
+      <label class="toggle"><input type="checkbox" class="calt" checked> <code>calt</code> 켜기</label>
+      <span class="spacer"></span>
+      <button class="btn preset" data-t="오류가 발생했습니다. 서버 에러가 발생하여 요청이 처리되지 않았습니다.">에러 문구</button>
+      <button class="btn preset" data-t="수취인 정보를 기입해 주시기 바랍니다. 잔액 부족 시 이체 불가합니다.">금융 용어·하십시오체</button>
+      <button class="btn preset" data-t="지금 바로 간편하게 신청하실 수 있어요! 다양한 혜택을 놓치지 마세요!!">잡초·과도한 높임</button>
+      <button class="btn preset" data-t="">지우기</button>
+    </div>
+    <div class="toolbar">
+      <a class="btn dl" href="./fonts/TossWritingNotes.woff2" download>↓ TossWritingNotes.woff2</a>
+      <a class="btn dl" href="./fonts/TossWritingNotes.ttf" download>↓ TossWritingNotes.ttf</a>
+      <a class="btn dl" href="./fonts/TossWriting.woff2" download>↓ TossWriting.woff2</a>
+      <a class="btn dl" href="./fonts/TossWriting.ttf" download>↓ TossWriting.ttf</a>
+    </div>
+
+    <div class="cols">
+      <div class="card">
+        <h3><span class="tag t-accent">Don't</span> 토스 원칙에 어긋나는 표현 (Before)</h3>
+        <ul class="lint">
+          <li>앞으로 받을 배당금</li>
+          <li>오류가 발생했습니다.</li>
+          <li>세션이 만료되었습니다.</li>
+          <li>알 수 없는 종류의 신분증입니다.</li>
+          <li>유효하지 않은 계좌번호 입니다.</li>
+          <li>은행명이 올바르지 않습니다.</li>
+          <li>집 주소 입력이 필요합니다.</li>
+          <li>잔액을 확인하시기 바랍니다.</li>
+          <li>수취인 정보를 기입해 주세요.</li>
+          <li>잔액 부족으로 결제가 불가합니다.</li>
+          <li>지금 바로 간편하게 신청하실 수 있어요!!</li>
+          <li>등록하신 계좌가 화면에 보여집니다.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3><span class="tag t-good">Do</span> 토스가 권하는 표현 (After)</h3>
+        <ul class="lint">
+          <li>받을 배당금</li>
+          <li>오류가 생겼어요.</li>
+          <li>기간이 만료된 신분증이에요</li>
+          <li>신용점수는 만 19세 이상부터 확인할 수 있어요.</li>
+          <li>계좌번호를 다시 확인해주세요</li>
+          <li>은행 이름을 다시 확인해주세요</li>
+          <li>집 주소를 확인해주세요</li>
+          <li>갚느라 고생 많으셨어요! 신용 점수가 달라졌는지 확인해보세요.</li>
+          <li>받는 분 정보를 입력해 주세요.</li>
+          <li>잔액이 모자라서 결제할 수 없어요.</li>
+          <li>지금 신청할 수 있어요!</li>
+          <li>등록한 계좌가 화면에 보여요.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card mt">
+      <h3>직접 써 보기</h3>
+      <div class="editor lint" contenteditable="true" spellcheck="false">송금이 완료되었습니다. 보다 더욱 다양한 혜택을 확인해 주시기 바랍니다. 비밀번호가 일치하지 않습니다.</div>
+    </div>
+    <p class="panel-foot">규칙 122개(해요체·하십시오체, 쉬운 금융·IT 용어, 잡초 뽑기, 피동·번역투, 과도한 높임, 문장부호) · 토스(Toss)와 공식 제휴 관계가 없는 실험용 프로토타입이에요.</p>
+  </section>
+
+  <div class="bottom">
+    <div class="card">
+      <h3>웹에서 쓰기 (<code>@font-face</code>)</h3>
+<pre><code>@font-face {
+  font-family: "ProofKRNotes";
+  src: url("/fonts/ProofKRNotes.woff2") format("woff2");
+  font-display: swap;
+}
+.editor {
+  font-family: "ProofKRNotes", sans-serif;
+  font-feature-settings: "calt" 1; /* 기본값이라 생략해도 돼요 */
+  line-height: 2.4; /* 교정어가 들어갈 아래 여백 */
+}</code></pre>
+      <p class="hint">KarrotWriting(Notes), TossWriting(Notes)도 파일 이름과 <code>font-family</code>만 바꾸면 똑같이 쓸 수 있어요. Figma·데스크톱 앱에서는 <code>.ttf</code>를 설치하세요.</p>
+    </div>
+    <div class="card">
+      <h3>알아두기</h3>
+      <p style="margin:0 0 8px">세 폰트 모두 Pretendard Regular를 바탕으로 만든 실험용 프로토타입이에요. 규칙 사전에 들어 있는 표현만 잡아내며, 일반적인 맞춤법 검사기나 문체 교정 도구를 대체하지 않아요.</p>
+      <p style="margin:0"><b>KarrotWriting</b>과 <b>TossWriting</b>은 공개된 가이드 문서를 참고해 개인적으로 만든 실험이며, 당근(Karrot) 및 토스(Toss)와 제휴·후원·승인 관계가 없어요.</p>
+    </div>
+  </div>
+
+  <footer class="site">
+    <p>폰트: <a href="https://github.com/orioncactus/pretendard" target="_blank" rel="noopener">Pretendard</a> Regular v1.3.9 (© Kil Hyung-jin, SIL Open Font License 1.1) 기반 수정본 · <a href="./OFL.txt">OFL.txt</a></p>
+    <p>참고 프로젝트: <a href="https://github.com/context-dot-dev/slopsans" target="_blank" rel="noopener">context-dot-dev/slopsans</a>, <a href="https://github.com/samschooler/geist-proof" target="_blank" rel="noopener">samschooler/geist-proof</a> · 형제 프로젝트 <a href="https://jiwonme.github.io/slopsans-kr/">SlopSans KR</a></p>
+    <p>가이드 출처: <a href="https://seed-design.io/foundations/writing" target="_blank" rel="noopener">당근 SEED Design · Writing</a>, <a href="https://toss.tech/article/8-writing-principles-of-toss" target="_blank" rel="noopener">토스의 8가지 라이팅 원칙들</a></p>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var TABS = ["proof", "karrot", "toss"];
+  function current() {
+    var h = (location.hash || "").replace("#", "").toLowerCase();
+    return TABS.indexOf(h) >= 0 ? h : "proof";
+  }
+  function activate(name) {
+    document.querySelectorAll(".tab").forEach(function (t) {
+      t.setAttribute("aria-selected", t.dataset.tab === name ? "true" : "false");
+    });
+    TABS.forEach(function (n) {
+      document.getElementById("panel-" + n).classList.toggle("active", n === name);
+    });
+  }
+  document.querySelectorAll(".tab").forEach(function (t) {
+    t.addEventListener("click", function () {
+      if (location.hash !== "#" + t.dataset.tab) history.replaceState(null, "", "#" + t.dataset.tab);
+      activate(t.dataset.tab);
+    });
+  });
+  window.addEventListener("hashchange", function () { activate(current()); });
+  activate(current());
+
+  document.querySelectorAll(".panel").forEach(function (panel) {
+    panel.querySelectorAll(".seg button").forEach(function (b) {
+      b.addEventListener("click", function () {
+        panel.classList.toggle("notes", b.dataset.mode === "notes");
+        panel.querySelectorAll(".seg button").forEach(function (x) { x.classList.toggle("on", x === b); });
+      });
+    });
+    panel.querySelector(".calt").addEventListener("change", function (e) {
+      panel.classList.toggle("calt-off", !e.target.checked);
+    });
+    panel.querySelectorAll(".preset").forEach(function (p) {
+      p.addEventListener("click", function () { panel.querySelector(".editor").textContent = p.dataset.t; });
+    });
+  });
+})();
+</script>
+</body>
+</html>

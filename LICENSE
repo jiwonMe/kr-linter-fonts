@@ -1,0 +1,47 @@
+MIT License
+
+Copyright (c) 2026 jiwonMe
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+
+Licensing notes
+---------------
+
+* The MIT License above applies to the source code in this repository
+  (proof-kr/, karrot-writing/, toss-writing/) and the demo page (docs/index.html).
+
+* The font files (docs/fonts/*.ttf, docs/fonts/*.woff2) are Modified Versions of
+  Pretendard Regular v1.3.9
+  (Copyright (c) 2021, Kil Hyung-jin, https://github.com/orioncactus/pretendard)
+  and are licensed under the SIL Open Font License, Version 1.1.
+  See docs/OFL.txt for the full OFL text. "Pretendard" is a Reserved Font Name;
+  these fonts are distributed under the names "ProofKR", "ProofKRNotes",
+  "KarrotWriting", "KarrotWritingNotes", "TossWriting" and "TossWritingNotes".
+
+* The detection architecture (GSUB calt + COLR/CPAL squiggly underline) is
+  inspired by Slop Sans by context-dot-dev
+  (https://github.com/context-dot-dev/slopsans). The hidden-tag / context
+  approach and inline correction notes are inspired by geist-proof by
+  samschooler (https://github.com/samschooler/geist-proof).
+
+* KarrotWriting and TossWriting are independent experimental prototypes based on
+  publicly available writing guides. They are not affiliated with, endorsed by,
+  or sponsored by 당근 (Karrot) or 토스 (Toss / Viva Republica).
